@@ -11,6 +11,7 @@ import argparse
 import json
 import re
 import sys
+import urllib.request
 from pathlib import Path
 
 try:
@@ -70,6 +71,26 @@ def fetch_metadata(video_id: str) -> dict:
             }
     except Exception as e:
         print(f"Warning: Could not fetch metadata: {e}", file=sys.stderr)
+        return None
+
+
+def fetch_metadata_oembed(video_id: str) -> dict:
+    """Fetch basic metadata via YouTube's oEmbed endpoint.
+
+    Lightweight fallback for when yt-dlp fails (e.g. bot-checks, rate limits).
+    Only provides title and channel name.
+    """
+    try:
+        url = f"https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v={video_id}&format=json"
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            info = json.loads(resp.read().decode('utf-8'))
+            return {
+                'title': info.get('title'),
+                'channel': info.get('author_name'),
+            }
+    except Exception as e:
+        print(f"Warning: oEmbed metadata fetch also failed: {e}", file=sys.stderr)
         return None
 
 

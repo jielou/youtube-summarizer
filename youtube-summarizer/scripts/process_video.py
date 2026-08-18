@@ -37,7 +37,7 @@ from datetime import datetime, timedelta
 scripts_dir = Path(__file__).parent
 sys.path.insert(0, str(scripts_dir))
 
-from fetch_transcript import extract_video_id, fetch_metadata, fetch_transcript
+from fetch_transcript import extract_video_id, fetch_metadata, fetch_metadata_oembed, fetch_transcript
 
 
 def slugify_title(title: str, max_length: int = 50) -> str:
@@ -1072,7 +1072,7 @@ def update_index(videos_dir: Path):
     return index_path
 
 
-def process_video(url: str, videos_base_dir: str = None, language: str = None):
+def process_video(url: str, videos_base_dir: str = None, language: str = None, allow_no_title: bool = False):
     """Process a YouTube video end-to-end."""
     
     # Determine videos directory
@@ -1096,10 +1096,13 @@ def process_video(url: str, videos_base_dir: str = None, language: str = None):
     
     print(f"\nProcessing video: {video_id}")
     
-    # Fetch metadata
+    # Fetch metadata (yt-dlp first, oEmbed as fallback)
     print("Fetching video metadata...")
     metadata = fetch_metadata(video_id)
-    
+    if not (metadata and metadata.get('title')):
+        print("Retrying with oEmbed fallback...")
+        metadata = fetch_metadata_oembed(video_id)
+
     if metadata and metadata.get('title'):
         title = metadata['title']
         print(f"Title: {title}")
@@ -1108,9 +1111,14 @@ def process_video(url: str, videos_base_dir: str = None, language: str = None):
         if metadata.get('duration'):
             mins = metadata['duration'] // 60
             print(f"Duration: {mins} minutes")
-    else:
+    elif allow_no_title:
         title = f"video_{video_id}"
         print(f"Warning: Could not fetch title, using: {title}")
+    else:
+        print("Error: Could not fetch the video title (yt-dlp and oEmbed both failed).", file=sys.stderr)
+        print("The video directory would be named after the video ID, which is hard to browse later.", file=sys.stderr)
+        print("Try again later, update yt-dlp (pip install -U yt-dlp), or pass --allow-no-title to proceed anyway.", file=sys.stderr)
+        sys.exit(1)
     
     # Create slug for directory name
     slug = slugify_title(title)
@@ -1232,10 +1240,15 @@ Note on Speaker Identification:
         "--language", "-l",
         help="Preferred transcript language code (e.g., en, zh, es)"
     )
-    
+    parser.add_argument(
+        "--allow-no-title",
+        action="store_true",
+        help="Proceed even if the video title can't be fetched (folder will be named video_<id>)"
+    )
+
     args = parser.parse_args()
-    
-    process_video(args.url, args.videos_dir, args.language)
+
+    process_video(args.url, args.videos_dir, args.language, args.allow_no_title)
 
 
 if __name__ == "__main__":

@@ -110,6 +110,22 @@ open ./videos/index.html   # macOS
 xdg-open ./videos/index.html  # Linux
 ```
 
+### Optional: Read Along Inside YouTube (Chrome)
+
+The local Chrome extension consumes the same completed `summary.json` files
+and shows a synchronized card beside a desktop YouTube video. It does **not**
+replace or modify the local HTML workflow.
+
+```bash
+# From the project root; keep this process running while watching
+python3 youtube-summarizer/scripts/serve_summaries.py --videos-dir ./videos
+```
+
+Then open `chrome://extensions`, enable Developer mode, choose **Load
+unpacked**, and select `youtube-summarizer/extension/`. See
+[`extension/README.md`](extension/README.md) for the local-only setup and
+troubleshooting steps.
+
 ## What the User Sees
 
 ### Index Page (`videos/index.html`)
@@ -149,6 +165,10 @@ Polished product detail page with the same purple-blue branding as the homepage:
 │           └── summary.html      # Auto-generated full summary
 └── ...
 ```
+
+The optional extension and `serve_summaries.py` live inside the installed skill
+folder. They read `videos/**/summary.json` only; neither changes generated
+`summary.html` files nor writes to `videos/`.
 
 ## Interview-Style Videos
 

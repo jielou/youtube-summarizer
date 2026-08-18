@@ -1,2 +1,5 @@
 .claude
 videos/
+.playwright-cli/
+.venv/
+__pycache__/

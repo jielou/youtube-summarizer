@@ -7,7 +7,7 @@ Build Your Personal Video Summary Library
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> **Version 0.4.0** — Actively being improved
+> **Version 0.5.0** — Actively being improved
 
 A skill for creating structured, interactive summaries of YouTube videos with timestamps, key points, and cross-cutting themes.
 
@@ -62,6 +62,7 @@ Compared to alternatives like **Notebook LM** or **Gemini**, this skill offers u
 - [How to Use](#-how-to-use)
 - [Summary Structure](#-summary-structure)
 - [HTML Features](#-html-features)
+- [Watch Along in YouTube](#-watch-along-in-youtube)
 - [Perfect For](#-perfect-for)
 - [Directory Structure](#-directory-structure)
 - [Technical Details](#-technical-details)
@@ -167,6 +168,34 @@ A polished, focused reading experience for a single video:
 - **Floating copy button** — copies the full summary as markdown in one click
 - **Responsive layout** — sidebar collapses cleanly on mobile
 
+## ▶ Watch Along in YouTube
+
+The optional **YouTube Summary Sync** Chrome extension lets you watch a video
+and read the same local summary at the same time. It inserts a compact summary
+card above YouTube's suggested-video column on desktop:
+
+- Automatically matches the open video using `video_id`
+- Highlights the current section and key point as the native player advances
+- Click a section or key point to seek the YouTube video to that timestamp
+- Works with YouTube's in-page navigation and playlists
+- Reads summaries only from a local, read-only server bound to your Mac
+
+The established local HTML output is unchanged: `summary.json` remains the
+single source of truth, and `summary.html` / `videos/index.html` remain fully
+offline-shareable artifacts.
+
+To use the extension after completing a normal summary:
+
+```bash
+# Run from the project root and leave this process running
+python3 youtube-summarizer/scripts/serve_summaries.py --videos-dir ./videos
+```
+
+Then visit `chrome://extensions`, enable **Developer mode**, select **Load
+unpacked**, and choose [`youtube-summarizer/extension`](youtube-summarizer/extension).
+The detailed local-install guide is in
+[`youtube-summarizer/extension/README.md`](youtube-summarizer/extension/README.md).
+
 ## 🎯 Perfect For
 
 - **Research** — Academic talks, lectures, conference presentations
@@ -219,6 +248,7 @@ The agent automatically handles:
 | `verify_summary.py` | Validate timestamps before generating HTML |
 | `fetch_transcript.py` | Fetch transcript and metadata only |
 | `init_project.py` | Initialize a new project directory |
+| `serve_summaries.py` | Read-only localhost API for the optional Chrome extension |
 
 ### Requirements
 

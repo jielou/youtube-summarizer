@@ -4,6 +4,28 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.5.0] - 2026-08-17
+
+### Added
+
+- Optional `youtube-summarizer/extension/` Manifest V3 Chrome extension for
+  reading a timestamped summary beside a desktop YouTube video.
+- Section and key-point synchronization with YouTube's native player; clicking
+  either timestamp seeks the video, and YouTube SPA navigation reloads the
+  matching summary.
+- `serve_summaries.py`, a local read-only Bridge that binds to loopback and
+  indexes the existing `videos/**/summary.json` files by video ID.
+- Extension setup, privacy, and troubleshooting documentation.
+- oEmbed metadata fallback when `yt-dlp` cannot retrieve a YouTube title,
+  preventing opaque `video_<id>` folders by default while retaining an explicit
+  `--allow-no-title` escape hatch.
+
+### Compatibility
+
+- The established `process_video.py` → `summary.json` → `generate_html.py`
+  workflow is unchanged. Static `summary.html` and `videos/index.html` remain
+  independent, offline artifacts.
+
 ## [0.4.0] - 2026-08-03
 
 ### Changed
