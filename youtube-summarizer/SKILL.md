@@ -116,6 +116,11 @@ The local Chrome extension consumes the same completed `summary.json` files
 and shows a synchronized card beside a desktop YouTube video. It does **not**
 replace or modify the local HTML workflow.
 
+For videos in the local summary library, it also records effective playback
+time in `videos/watch-progress.json`. Ten minutes marks a video In progress;
+natural playback near the end or a manual status choice marks it Watched.
+Timeline seeks do not count as watched time.
+
 ```bash
 # From the project root; keep this process running while watching
 python3 youtube-summarizer/scripts/serve_summaries.py --videos-dir ./videos
@@ -137,6 +142,8 @@ A polished SaaS-style grid gallery with indigo accents:
 - **Icon metadata** — 📋 key points · ⏱ timestamps · 📖 formatted duration
 - **Search bar** — filters cards by title or tag in real-time
 - **Tag filter chips** — indigo selected state, "More ▼" toggle for overflow tags
+- **Watch-status filters** — All, Not started, In progress, and Watched; these combine with search and topic filters
+- **Progress badges and resume links** — live while the Bridge runs, with the latest generated snapshot as an offline fallback
 - **Sort dropdown** — by date (newest/oldest) or title (A-Z/Z-A)
 - **Quick preview modal** — click any card for theme summary with full CTA
 - **Action buttons** — "Read summary" (filled), "▶ Watch" and "↗ Share" (outlined)
@@ -157,6 +164,7 @@ Polished product detail page with the same purple-blue branding as the homepage:
 ```
 ./videos/
 ├── index.html                    # Auto-generated grid index
+├── watch-progress.json           # Local playback state (created on first update)
 ├── YYYY/
 │   └── MM/                       # Year/month from summary_date (e.g. 2026/08)
 │       └── <video-slug>/
@@ -167,8 +175,9 @@ Polished product detail page with the same purple-blue branding as the homepage:
 ```
 
 The optional extension and `serve_summaries.py` live inside the installed skill
-folder. They read `videos/**/summary.json` only; neither changes generated
-`summary.html` files nor writes to `videos/`.
+folder. Summary content stays read-only. The Bridge writes only the validated
+`videos/watch-progress.json` activity store; it does not modify `summary.json`
+or generated `summary.html` files.
 
 ## Interview-Style Videos
 

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "YouTube Summary Sync",
-  "version": "0.5.0",
-  "description": "Shows your local, timestamped YouTube summaries beside the video.",
+  "version": "0.6.1",
+  "description": "Shows local YouTube summaries and ad-safe watch progress with your dashboard.",
   "permissions": ["storage"],
   "host_permissions": [
     "https://www.youtube.com/*",

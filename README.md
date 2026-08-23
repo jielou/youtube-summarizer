@@ -7,7 +7,7 @@ Build Your Personal Video Summary Library
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> **Version 0.5.0** — Actively being improved
+> **Version 0.6.1** — Actively being improved
 
 A skill for creating structured, interactive summaries of YouTube videos with timestamps, key points, and cross-cutting themes.
 
@@ -152,6 +152,9 @@ Your personal video library — every summarized video in one searchable place:
 - **Metadata row** — 📋 key point count · ⏱ timestamp count · 📖 duration
 - **Real-time search** — filters by title or tag as you type
 - **Tag filter chips** — click any topic tag to filter; "More ▼" toggle for large collections
+- **Watch status** — card badges and filters for Not started, In progress, and Watched
+- **Live local progress** — refreshes from the Bridge while it is running and falls back to the latest generated snapshot offline
+- **Resume links** — in-progress cards reopen YouTube at the last saved position
 - **Sort dropdown** — newest first, oldest first, A-Z, Z-A
 - **Quick preview modal** — click a card to see all themes and metadata before diving in
 - **Action buttons** — "Read Summary" (opens full page), "▶ Watch" (YouTube), "↗ Share" (copy link)
@@ -178,11 +181,17 @@ card above YouTube's suggested-video column on desktop:
 - Highlights the current section and key point as the native player advances
 - Click a section or key point to seek the YouTube video to that timestamp
 - Works with YouTube's in-page navigation and playlists
-- Reads summaries only from a local, read-only server bound to your Mac
+- Counts effective playback time instead of treating timeline seeks as watched time
+- Marks a video In progress after 10 minutes of playback and Watched near its natural end
+- Supports matching manual Not started, Started, and Watched controls in YouTube and each local summary page
+- Pauses summary synchronization and watch tracking while YouTube advertisements play
+- Reads summaries and stores watch progress through a local Bridge bound to your Mac
 
-The established local HTML output is unchanged: `summary.json` remains the
-single source of truth, and `summary.html` / `videos/index.html` remain fully
-offline-shareable artifacts.
+The established summary output is unchanged: `summary.json` remains the source
+of truth for content, while user activity is kept separately in
+`videos/watch-progress.json`. The generated `summary.html` and
+`videos/index.html` remain offline-shareable artifacts; the dashboard shows its
+saved progress snapshot when the Bridge is unavailable.
 
 To use the extension after completing a normal summary:
 
@@ -213,6 +222,7 @@ workspace/
 └── videos/
     ├── index.html              # Searchable index of all summarized videos
     ├── logo.png                # Auto-copied from artifacts/ on each update
+    ├── watch-progress.json     # Local watch state (created on first update)
     └── YYYY/
         └── MM/                 # Year/month from summary_date (e.g. 2026/08)
             ├── video-1/
@@ -248,7 +258,7 @@ The agent automatically handles:
 | `verify_summary.py` | Validate timestamps before generating HTML |
 | `fetch_transcript.py` | Fetch transcript and metadata only |
 | `init_project.py` | Initialize a new project directory |
-| `serve_summaries.py` | Read-only localhost API for the optional Chrome extension |
+| `serve_summaries.py` | Local summary API and validated watch-progress sync for the Chrome extension/dashboard |
 
 ### Requirements
 

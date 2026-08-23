@@ -4,6 +4,45 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.6.1] - 2026-08-23
+
+### Fixed
+
+- Pause summary timeline syncing and watch-progress tracking while YouTube is
+  playing an advertisement.
+- Ignore advertisement seek, pause, and ended events so ads cannot inflate
+  watched time or incorrectly mark a video as Watched.
+- Reset the playback baseline after an ad so returning to the main video does
+  not produce a false timestamp jump.
+
+## [0.6.0] - 2026-08-22
+
+### Added
+
+- Three-state watch tracking for summarized videos: **Not started**, **In
+  progress**, and **Watched**. Effective playback reaches In progress after 10
+  minutes; natural playback near the end or a manual action marks completion.
+- Matching manual Not started, Started, and Watched controls in the YouTube
+  side panel and every generated local summary page.
+- Persistent local `videos/watch-progress.json` storage with atomic writes,
+  validated updates, and loopback-only Bridge APIs.
+- Dashboard watch-status badges, combined status/topic/search filters, live
+  Bridge refresh, saved offline snapshots, and resume-at-position Watch links.
+- Tests for threshold transitions, short-video completion, manual state changes,
+  API write restrictions, malformed snapshots, and dashboard generation.
+
+### Security
+
+- Summary files remain read-only. Watch-state writes accept only the fixed
+  progress schema and reject remote browser origins; the local dashboard and
+  Chrome extension are permitted to update their shared status.
+
+### Compatibility
+
+- Existing `summary.json` and `summary.html` behavior is unchanged. The static
+  dashboard remains usable without the Bridge and shows its latest generated
+  watch-state snapshot.
+
 ## [0.5.0] - 2026-08-17
 
 ### Added
