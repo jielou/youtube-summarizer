@@ -177,6 +177,8 @@ The optional **YouTube Summary Sync** Chrome extension lets you watch a video
 and read the same local summary at the same time. It inserts a compact summary
 card above YouTube's suggested-video column on desktop:
 
+![YouTube Summary Sync showing live timeline highlights and shared watch status](artifacts/screenshots/youtube-summary-sync-demo.png)
+
 - Automatically matches the open video using `video_id`
 - Highlights the current section and key point as the native player advances
 - Click a section or key point to seek the YouTube video to that timestamp
