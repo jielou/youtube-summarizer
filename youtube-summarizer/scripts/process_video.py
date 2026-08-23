@@ -99,6 +99,41 @@ def generate_index_html(videos_dir: Path) -> str:
     """Generate the main index.html listing all processed videos with modal for quick summary."""
     
     import html as html_module
+
+    watch_progress_path = videos_dir / 'watch-progress.json'
+    try:
+        watch_progress_data = json.loads(watch_progress_path.read_text(encoding='utf-8'))
+        watch_progress_by_id = watch_progress_data.get('videos', {}) if isinstance(watch_progress_data, dict) else {}
+        if not isinstance(watch_progress_by_id, dict):
+            watch_progress_by_id = {}
+    except (OSError, json.JSONDecodeError):
+        watch_progress_by_id = {}
+
+    def safe_progress_number(value):
+        try:
+            number = float(value or 0)
+            return number if number >= 0 and number == number and number != float('inf') else 0
+        except (TypeError, ValueError):
+            return 0
+
+    def watch_progress_for(video_id):
+        value = watch_progress_by_id.get(video_id, {}) if video_id else {}
+        if not isinstance(value, dict):
+            value = {}
+        status = value.get('status')
+        if status not in {'not_started', 'in_progress', 'completed'}:
+            status = 'not_started'
+        return {
+            'status': status,
+            'watched_seconds': safe_progress_number(value.get('watched_seconds')),
+            'last_position_seconds': safe_progress_number(value.get('last_position_seconds')),
+        }
+
+    def fmt_clock(seconds):
+        seconds = max(0, int(seconds or 0))
+        hours, remainder = divmod(seconds, 3600)
+        minutes, seconds = divmod(remainder, 60)
+        return f'{hours}:{minutes:02d}:{seconds:02d}' if hours else f'{minutes}:{seconds:02d}'
     
     def fmt_duration(dur):
         if not dur:
@@ -152,13 +187,14 @@ def generate_index_html(videos_dir: Path) -> str:
             
             tags = data.get('tags', [])
             all_tags.update(tags)
+            video_id = data.get('video_id', '') or extract_video_id(data.get('video_url', '') or '') or ''
             
             video_dirs.append({
                 'slug': item.name,
                 'title': data.get('title', item.name),
                 'summary_date': data.get('summary_date', ''),
                 'video_url': data.get('video_url', ''),
-                'video_id': data.get('video_id', ''),
+                'video_id': video_id,
                 'duration': dur,
                 'tags': tags,
                 'themes_text': themes_text,
@@ -166,6 +202,7 @@ def generate_index_html(videos_dir: Path) -> str:
                 'meta_line': meta_line,
                 'path': item.relative_to(videos_dir).as_posix() + '/summary.html',
                 'has_summary_html': has_summary_html,
+                'watch_progress': watch_progress_for(video_id),
             })
         except:
             pass
@@ -206,6 +243,20 @@ def generate_index_html(videos_dir: Path) -> str:
         tags_html = ''.join([f'<span class="card-tag">{html_module.escape(tag)}</span>' for tag in video['tags'][:5]])
         
         video_link = video['video_url'] or ''
+        progress = video['watch_progress']
+        watch_status = progress['status']
+        watch_labels = {'not_started': 'Not started', 'in_progress': 'In progress', 'completed': 'Watched'}
+        watch_label = watch_labels[watch_status]
+        if watch_status == 'completed':
+            watch_detail = 'Completed'
+        elif watch_status == 'in_progress':
+            watch_detail = f'{fmt_clock(progress["watched_seconds"])} watched · resume at {fmt_clock(progress["last_position_seconds"])}'
+        elif progress['watched_seconds'] > 0:
+            watch_detail = f'{fmt_clock(progress["watched_seconds"])} of 10:00 needed to start'
+        else:
+            watch_detail = 'Play 10 minutes to mark as started'
+        watch_badge = f'<span class="watch-badge {watch_status}" data-watch-badge>{watch_label}</span>'
+        watch_progress_html = f'<div class="watch-progress" data-watch-detail>{watch_detail}</div>'
         
         if video['has_summary_html']:
             read_btn = f'<a href="{video["path"]}" class="action-btn action-primary" onclick="event.stopPropagation()">Read&nbsp;summary</a>'
@@ -216,22 +267,25 @@ def generate_index_html(videos_dir: Path) -> str:
             modal_cta = '<p style="color:#888;font-style:italic;">💡 Generate HTML summary to view full details</p>'
             card_click = ''
         
-        watch_btn = f'<a href="{video_link}" class="action-btn action-secondary" target="_blank" rel="noopener" onclick="event.stopPropagation()">▶&nbsp;Watch</a>' if video_link else ''
+        watch_button_label = f'▶&nbsp;Continue · {fmt_clock(progress["last_position_seconds"])}' if progress['last_position_seconds'] > 0 and watch_status != 'completed' else '▶&nbsp;Watch'
+        watch_btn = f'<a href="{html_module.escape(video_link, quote=True)}" data-watch-link data-original-href="{html_module.escape(video_link, quote=True)}" class="action-btn action-secondary" target="_blank" rel="noopener" onclick="event.stopPropagation()">{watch_button_label}</a>' if video_link else ''
         share_btn = f'<button class="action-btn action-secondary" onclick="event.stopPropagation(); copyUrl(\'{video_link}\')">↗&nbsp;Share</button>' if video_link else ''
 
         preview_html = f'<p class="card-preview">{video["preview"]}</p>' if video['preview'] else ''
         meta_html = f'<div class="card-meta">{video["meta_line"]}</div>' if video['meta_line'] else ''
         
-        card = f'''            <div class="video-card" data-index="{i}" data-title="{html_module.escape(video['title']).lower()}" data-tags="{','.join(video['tags'])}" data-date="{video['summary_date']}" {card_click}>
+        card = f'''            <div class="video-card" data-index="{i}" data-video-id="{html_module.escape(vid, quote=True)}" data-title="{html_module.escape(video['title']).lower()}" data-tags="{','.join(video['tags'])}" data-date="{video['summary_date']}" data-watch-status="{watch_status}" {card_click}>
                 <div class="card-thumb">
                     {thumb}
                     {dur_badge}
+                    {watch_badge}
                 </div>
                 <div class="card-body">
                     <div class="card-date">{date_display}</div>
                     <h3 class="card-title">{html_module.escape(video['title'])}</h3>
                     {preview_html}
                     {meta_html}
+                    {watch_progress_html}
                     <div class="card-tags">{tags_html}</div>
                     <div class="card-actions">
                         {read_btn}
@@ -449,6 +503,40 @@ def generate_index_html(videos_dir: Path) -> str:
             flex-wrap: wrap;
             align-items: center;
         }}
+
+        .watch-filter-bar {{
+            max-width: 1200px;
+            margin: 12px auto 0;
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }}
+
+        .watch-filter-label {{
+            margin-right: 4px;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+        }}
+
+        .watch-filter {{
+            padding: 7px 13px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: #475569;
+            background: rgba(255,255,255,0.72);
+            font: 650 0.8rem inherit;
+            cursor: pointer;
+        }}
+
+        .watch-filter:hover {{ border-color: #C7D2FE; color: var(--primary); }}
+        .watch-filter.active {{ color: #fff; border-color: var(--primary); background: var(--primary); }}
+        .watch-sync {{ margin-left: auto; color: #16803c; font-size: 0.78rem; }}
+        .watch-sync.offline {{ color: #8A6116; }}
         
         .filter-chip, .more-toggle {{
             padding: 8px 16px;
@@ -579,6 +667,22 @@ def generate_index_html(videos_dir: Path) -> str:
             font-family: 'SF Mono', Monaco, monospace;
             backdrop-filter: blur(4px);
         }}
+
+        .watch-badge {{
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            padding: 5px 9px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 750;
+            box-shadow: 0 3px 10px rgba(15, 23, 42, 0.18);
+            backdrop-filter: blur(8px);
+        }}
+
+        .watch-badge.not_started {{ color: #334155; background: rgba(248,250,252,.94); }}
+        .watch-badge.in_progress {{ color: #7C4605; background: rgba(255,240,205,.96); }}
+        .watch-badge.completed {{ color: #10673A; background: rgba(223,246,232,.96); }}
         
         .card-body {{
             padding: 20px 22px 22px;
@@ -624,6 +728,14 @@ def generate_index_html(videos_dir: Path) -> str:
             color: #64748B;
             font-weight: 500;
             margin-bottom: 14px;
+        }}
+
+        .watch-progress {{
+            min-height: 18px;
+            margin: -5px 0 13px;
+            color: #64748B;
+            font-size: 0.76rem;
+            font-weight: 600;
         }}
         
         .card-tags {{
@@ -908,6 +1020,8 @@ def generate_index_html(videos_dir: Path) -> str:
             .toolbar {{ padding: 0 20px; flex-direction: column; align-items: stretch; }}
             .sort-select {{ width: 100%; }}
             .filter-bar {{ padding: 0 20px; }}
+            .watch-filter-bar {{ padding: 0 20px; }}
+            .watch-sync {{ width: 100%; margin-left: 0; }}
             .container {{ padding: 0 20px; }}
             .video-grid {{ grid-template-columns: 1fr; gap: 18px; }}
             .modal-content {{ margin: 10px; max-height: 90vh; }}
@@ -949,6 +1063,15 @@ def generate_index_html(videos_dir: Path) -> str:
         </div>
         <button class="clear-chip" id="clearFilter" onclick="clearFilter()">✕ Clear</button>
     </div>
+
+    <div class="watch-filter-bar" aria-label="Watch status filters">
+        <span class="watch-filter-label">Watch status</span>
+        <button class="watch-filter active" data-watch-filter="" onclick="setWatchFilter('')">All</button>
+        <button class="watch-filter" data-watch-filter="not_started" onclick="setWatchFilter('not_started')">Not started</button>
+        <button class="watch-filter" data-watch-filter="in_progress" onclick="setWatchFilter('in_progress')">In progress</button>
+        <button class="watch-filter" data-watch-filter="completed" onclick="setWatchFilter('completed')">Watched</button>
+        <span class="watch-sync" id="watchSync" aria-live="polite">Saved progress snapshot</span>
+    </div>
     
     <div class="container">
         <div class="video-grid" id="videoGrid">
@@ -983,16 +1106,23 @@ def generate_index_html(videos_dir: Path) -> str:
             }}
         }});
         
-        function filterVideos() {{
+        let activeTag = null;
+        let activeWatchStatus = '';
+
+        function applyFilters() {{
             const query = document.getElementById('searchInput').value.toLowerCase();
             document.querySelectorAll('.video-card').forEach(card => {{
                 const title = card.getAttribute('data-title');
                 const tags = card.getAttribute('data-tags').toLowerCase();
-                card.classList.toggle('hidden', !(title.includes(query) || tags.includes(query)));
+                const matchesQuery = title.includes(query) || tags.includes(query);
+                const matchesTag = !activeTag || card.getAttribute('data-tags').includes(activeTag);
+                const matchesWatch = !activeWatchStatus || card.getAttribute('data-watch-status') === activeWatchStatus;
+                card.classList.toggle('hidden', !(matchesQuery && matchesTag && matchesWatch));
             }});
         }}
+
+        function filterVideos() {{ applyFilters(); }}
         
-        let activeTag = null;
         function filterByTag(tag) {{
             const pills = document.querySelectorAll('.filter-chip');
             const clearBtn = document.getElementById('clearFilter');
@@ -1003,9 +1133,7 @@ def generate_index_html(videos_dir: Path) -> str:
             activeTag = tag;
             pills.forEach(p => p.classList.toggle('active', p.getAttribute('data-tag') === tag));
             clearBtn.classList.add('visible');
-            document.querySelectorAll('.video-card').forEach(card => {{
-                card.classList.toggle('hidden', !card.getAttribute('data-tags').includes(tag));
-            }});
+            applyFilters();
         }}
         
         function clearFilter() {{
@@ -1013,7 +1141,15 @@ def generate_index_html(videos_dir: Path) -> str:
             document.querySelectorAll('.filter-chip').forEach(p => p.classList.remove('active'));
             document.querySelector('.filter-chip[data-tag=""]').classList.add('active');
             document.getElementById('clearFilter').classList.remove('visible');
-            document.querySelectorAll('.video-card').forEach(card => card.classList.remove('hidden'));
+            applyFilters();
+        }}
+
+        function setWatchFilter(status) {{
+            activeWatchStatus = status;
+            document.querySelectorAll('.watch-filter').forEach(button => {{
+                button.classList.toggle('active', button.getAttribute('data-watch-filter') === status);
+            }});
+            applyFilters();
         }}
         
         function sortVideos() {{
@@ -1046,11 +1182,85 @@ def generate_index_html(videos_dir: Path) -> str:
                 setTimeout(() => toast.classList.remove('show'), 1800);
             }});
         }}
+
+        function formatClock(value) {{
+            let seconds = Math.max(0, Math.floor(Number(value) || 0));
+            const hours = Math.floor(seconds / 3600);
+            seconds %= 3600;
+            const minutes = Math.floor(seconds / 60);
+            const remainder = seconds % 60;
+            return hours ? `${{hours}}:${{String(minutes).padStart(2, '0')}}:${{String(remainder).padStart(2, '0')}}` : `${{minutes}}:${{String(remainder).padStart(2, '0')}}`;
+        }}
+
+        function applyWatchProgress(progressById) {{
+            const labels = {{ not_started: 'Not started', in_progress: 'In progress', completed: 'Watched' }};
+            document.querySelectorAll('.video-card').forEach(card => {{
+                const progress = progressById[card.dataset.videoId] || {{}};
+                const status = labels[progress.status] ? progress.status : 'not_started';
+                const watched = Math.max(0, Number(progress.watched_seconds) || 0);
+                const position = Math.max(0, Number(progress.last_position_seconds) || 0);
+                card.dataset.watchStatus = status;
+                const badge = card.querySelector('[data-watch-badge]');
+                const detail = card.querySelector('[data-watch-detail]');
+                const link = card.querySelector('[data-watch-link]');
+                if (badge) {{
+                    badge.className = `watch-badge ${{status}}`;
+                    badge.textContent = labels[status];
+                }}
+                if (detail) {{
+                    if (status === 'completed') detail.textContent = 'Completed';
+                    else if (status === 'in_progress') detail.textContent = `${{formatClock(watched)}} watched · resume at ${{formatClock(position)}}`;
+                    else if (watched > 0) detail.textContent = `${{formatClock(watched)}} of 10:00 needed to start`;
+                    else detail.textContent = 'Play 10 minutes to mark as started';
+                }}
+                if (link) {{
+                    const original = link.dataset.originalHref;
+                    const url = new URL(original);
+                    if (position > 0 && status !== 'completed') {{
+                        url.searchParams.set('t', `${{Math.floor(position)}}s`);
+                        link.innerHTML = `▶&nbsp;Continue · ${{formatClock(position)}}`;
+                    }} else {{
+                        url.searchParams.delete('t');
+                        link.innerHTML = '▶&nbsp;Watch';
+                    }}
+                    link.href = url.toString();
+                }}
+            }});
+            applyFilters();
+        }}
+
+        function watchBridgeUrl() {{
+            const fallback = 'http://127.0.0.1:8765';
+            const candidate = new URLSearchParams(window.location.search).get('bridge');
+            if (!candidate) return fallback;
+            try {{
+                const url = new URL(candidate);
+                if (url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname)) return url.origin;
+            }} catch {{}}
+            return fallback;
+        }}
+
+        async function refreshWatchProgress() {{
+            const sync = document.getElementById('watchSync');
+            try {{
+                const response = await fetch(`${{watchBridgeUrl()}}/api/v1/watch-progress`, {{ cache: 'no-store' }});
+                const body = await response.json();
+                if (!response.ok || !body.ok) throw new Error('Bridge returned an error');
+                applyWatchProgress(body.videos || {{}});
+                sync.textContent = 'Live watch status';
+                sync.classList.remove('offline');
+            }} catch {{
+                sync.textContent = 'Live sync offline · showing saved snapshot';
+                sync.classList.add('offline');
+            }}
+        }}
         
 
         document.querySelectorAll('.video-card').forEach((card, i) => {{
             card.style.animationDelay = (i * 0.06) + 's';
         }});
+        refreshWatchProgress();
+        setInterval(refreshWatchProgress, 5000);
     </script>
 </body>
 </html>'''

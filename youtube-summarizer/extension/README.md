@@ -15,9 +15,18 @@ It is a companion to the existing static HTML output, not a replacement for it.
 - Keeps the title and current **Watching** context visible while the timeline
   scrolls independently; use `A−` / `A+` in the header to set a comfortable
   reading size (the choice is remembered locally).
+- Tracks effective playback time without counting timeline jumps as watched
+  time. At 10 minutes the status changes from **Not started** to **In progress**.
+- Marks natural playback near the end as **Watched**. Short videos can move
+  directly from Not started to Watched.
+- Provides direct **Not started**, **Started**, and **Watched** choices, shared
+  with the local summary page.
+- Detects YouTube advertisements, pauses timeline sync and watch tracking while
+  they play, then resumes from a fresh main-video baseline.
 
 No transcript or summary is sent to a remote service. The extension asks a
-small read-only server on this Mac for a single matching summary.
+small loopback-only server on this Mac for a matching summary and stores watch
+activity in `videos/watch-progress.json`. Summary files are never modified.
 
 ## Install locally
 
@@ -30,7 +39,8 @@ small read-only server on this Mac for a single matching summary.
 
    The Bridge binds only to `127.0.0.1:8765` by default. It scans your existing
    `videos/**/summary.json` files on every request, so completed or edited
-   summaries appear after pressing the panel's refresh button.
+   summaries appear after pressing the panel's refresh button. Watch progress
+   is written atomically to `videos/watch-progress.json`.
 
 2. Open `chrome://extensions`, enable **Developer mode**, choose **Load
    unpacked**, then select this `youtube-summarizer/extension/` directory.
@@ -56,8 +66,28 @@ python3 youtube-summarizer/scripts/generate_html.py \
 ```
 
 The generated `summary.html` and `videos/index.html` remain useful offline and
-are not read or modified by the extension. The extension reads the same
-`summary.json` source of truth while YouTube is open.
+are not modified by the extension. The dashboard displays the saved watch-state
+snapshot embedded during generation; while the Bridge runs, it refreshes the
+status badges and resume links every five seconds.
+
+The dashboard uses port `8765` by default. If the Bridge uses another local
+port, append a localhost-only `bridge` query parameter when opening the index,
+for example:
+
+```text
+videos/index.html?bridge=http://127.0.0.1:8875
+```
+
+## Watch-status rules
+
+- **Not started:** less than 10 minutes of effective playback.
+- **In progress:** at least 10 minutes, unless already completed.
+- **Watched:** marked manually, or reached the final 5% / final two minutes
+  during normal playback. The smaller ending window is used.
+- A recent seek into the ending window does not immediately mark completion.
+- Selecting **Not started** clears accumulated time and the resume position
+  after confirmation. Selecting **Started** is a manual override, useful when
+  you intentionally want to track a shorter viewing session.
 
 ## Troubleshooting
 
@@ -65,6 +95,12 @@ are not read or modified by the extension. The extension reads the same
   panel.
 - **“No local summary”**: make sure the video ID in `summary.json` matches the
   YouTube URL, and that the JSON contains timestamped `sections`.
+- **Watch status does not update**: restart the Bridge after updating this
+  project, then reload the unpacked extension from `chrome://extensions`.
+- **Summary pauses during an ad**: expected behavior. Advertisement seconds do
+  not affect the current section, resume position, or Watched status.
+- **Dashboard says live sync is offline**: start the Bridge on port 8765, or
+  pass its custom localhost port with the `bridge` query parameter above.
 - **The card does not appear**: reload the YouTube tab after loading or
   updating the unpacked extension. The layout is optimized for desktop YouTube
   watch pages, where it is placed alongside the player.

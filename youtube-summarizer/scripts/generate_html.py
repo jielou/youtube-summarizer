@@ -157,6 +157,37 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             border-color: #C7D2FE;
             color: var(--primary-hover);
         }}
+
+        .watch-status {{
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.72);
+        }}
+
+        .watch-status-label {{
+            padding: 0 6px;
+            color: var(--text-muted);
+            font-size: 0.78rem;
+            font-weight: 700;
+            white-space: nowrap;
+        }}
+
+        .watch-status-choice {{
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 7px 9px;
+            color: #667085;
+            background: transparent;
+            font: 700 0.76rem inherit;
+            cursor: pointer;
+        }}
+
+        .watch-status-choice:hover {{ background: var(--primary-light); color: var(--primary-hover); }}
+        .watch-status-choice.active {{ color: #3f35b8; border-color: #c8c2ff; background: #eeecff; }}
         
         .tags {{
             display: flex;
@@ -604,11 +635,11 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         }}
     </style>
 </head>
-<body>
+<body data-video-id="{video_id}">
     <div class="header">
         <div class="header-content">
             <div class="header-brand">
-                <img src="../logo.png" alt="" class="header-logo">
+                <img src="../../../logo.png" alt="" class="header-logo">
                 <h1>{title}</h1>
             </div>
             <div class="header-meta">
@@ -619,6 +650,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             </div>
             {tags_html}
             <div class="header-actions">
+                {watch_status_html}
                 {video_link_html}
                 {share_html}
             </div>
@@ -781,6 +813,85 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                 setTimeout(() => toast.classList.remove('show'), 1800);
             }});
         }}
+
+        const watchVideoId = document.body.dataset.videoId;
+        let savedWatchProgress = null;
+
+        function watchBridgeUrl() {{
+            const fallback = 'http://127.0.0.1:8765';
+            const candidate = new URLSearchParams(window.location.search).get('bridge');
+            if (!candidate) return fallback;
+            try {{
+                const url = new URL(candidate);
+                if (url.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(url.hostname)) return url.origin;
+            }} catch {{}}
+            return fallback;
+        }}
+
+        function displayWatchTime(value) {{
+            const seconds = Math.max(0, Math.floor(Number(value) || 0));
+            const hours = Math.floor(seconds / 3600);
+            const minutes = Math.floor((seconds % 3600) / 60);
+            const remainder = seconds % 60;
+            return hours ? `${{hours}}:${{String(minutes).padStart(2, '0')}}:${{String(remainder).padStart(2, '0')}}` : `${{minutes}}:${{String(remainder).padStart(2, '0')}}`;
+        }}
+
+        function renderWatchStatus(progress, message = '') {{
+            const labels = {{ not_started: 'Not started', in_progress: 'Started', completed: 'Watched' }};
+            const status = labels[progress?.status] ? progress.status : 'not_started';
+            const label = document.querySelector('[data-watch-status-label]');
+            if (label) {{
+                if (message) label.textContent = message;
+                else if (status === 'completed') label.textContent = 'Watched';
+                else if (status === 'in_progress') label.textContent = `Started · ${{displayWatchTime(progress.watched_seconds)}} watched`;
+                else label.textContent = 'Not started';
+            }}
+            document.querySelectorAll('[data-watch-status-choice]').forEach(button => {{
+                const active = button.dataset.watchStatusChoice === status;
+                button.classList.toggle('active', active);
+                button.setAttribute('aria-pressed', String(active));
+            }});
+        }}
+
+        async function loadWatchStatus() {{
+            if (!watchVideoId) return;
+            try {{
+                const response = await fetch(`${{watchBridgeUrl()}}/api/v1/watch-progress/${{encodeURIComponent(watchVideoId)}}`, {{ cache: 'no-store' }});
+                const body = await response.json();
+                if (!response.ok || !body.ok) throw new Error('Bridge returned an error');
+                savedWatchProgress = body.progress;
+                renderWatchStatus(savedWatchProgress);
+            }} catch {{
+                renderWatchStatus(savedWatchProgress, 'Status sync offline');
+            }}
+        }}
+
+        async function setWatchStatus(status) {{
+            if (!watchVideoId) return;
+            if (status === 'not_started' && savedWatchProgress && (savedWatchProgress.watched_seconds > 0 || savedWatchProgress.last_position_seconds > 0)) {{
+                if (!window.confirm('Mark this video as not started and reset its saved progress?')) return;
+            }}
+            renderWatchStatus(savedWatchProgress, 'Saving…');
+            try {{
+                const response = await fetch(`${{watchBridgeUrl()}}/api/v1/watch-progress/${{encodeURIComponent(watchVideoId)}}`, {{
+                    method: 'POST',
+                    headers: {{ 'Content-Type': 'application/json', 'X-YouTube-Summary-Sync': '1' }},
+                    body: JSON.stringify({{ action: 'set_status', status }}),
+                    cache: 'no-store'
+                }});
+                const body = await response.json();
+                if (!response.ok || !body.ok) throw new Error('Bridge returned an error');
+                savedWatchProgress = body.progress;
+                renderWatchStatus(savedWatchProgress);
+            }} catch {{
+                renderWatchStatus(savedWatchProgress, 'Could not save status');
+            }}
+        }}
+
+        document.querySelectorAll('[data-watch-status-choice]').forEach(button => {{
+            button.addEventListener('click', () => setWatchStatus(button.dataset.watchStatusChoice));
+        }});
+        loadWatchStatus();
     </script>
 </body>
 </html>"""
@@ -793,6 +904,7 @@ def generate_html(data: dict) -> str:
     themes = data.get("themes", [])
     duration = data.get("duration", "")
     video_url = data.get("video_url", "")
+    video_id = data.get("video_id", "")
     summary_date = data.get("summary_date", "")
     tags = data.get("tags", [])
     
@@ -876,6 +988,16 @@ def generate_html(data: dict) -> str:
     else:
         video_link_html = ""
         share_html = ""
+
+    if video_id:
+        watch_status_html = '''<div class="watch-status" role="group" aria-label="Watch status">
+                    <span class="watch-status-label" data-watch-status-label>Loading status…</span>
+                    <button class="watch-status-choice" data-watch-status-choice="not_started" aria-pressed="false">Not started</button>
+                    <button class="watch-status-choice" data-watch-status-choice="in_progress" aria-pressed="false">Started</button>
+                    <button class="watch-status-choice" data-watch-status-choice="completed" aria-pressed="false">Watched</button>
+                </div>'''
+    else:
+        watch_status_html = ""
     
     # Generate summary date HTML if available
     if summary_date:
@@ -891,10 +1013,12 @@ def generate_html(data: dict) -> str:
     
     return HTML_TEMPLATE.format(
         title=title,
+        video_id=video_id,
         total_key_points=total_key_points,
         total_sections=total_sections,
         duration=duration,
         video_link_html=video_link_html,
+        watch_status_html=watch_status_html,
         share_html=share_html,
         summary_date_html=summary_date_html,
         tags_html=tags_html,
