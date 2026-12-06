@@ -107,6 +107,14 @@
     return String(value || "").replace(/[&<>'"]/g, (character) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "'": "&#039;", '"': "&quot;" })[character]);
   }
 
+  function summaryText(item, field) {
+    const english = item?.[field];
+    const chinese = item?.[`${field}_zh`];
+    return (typeof english === "string" && english.trim())
+      || (typeof chinese === "string" && chinese.trim())
+      || "";
+  }
+
   function applyFontScale() {
     const card = state.app?.querySelector(".card");
     if (card) card.style.setProperty("--font-scale", String(state.fontScale));
@@ -172,11 +180,11 @@
     const summary = state.summary;
     const sections = summary.sections || [];
     const sectionRows = sections.map((section, index) => {
-      const pointRows = (section.key_points || []).map((point, pointIndex) => `<button class="point" data-point="${index}:${pointIndex}" data-seek="${toSeconds(point.time)}"><span class="time">${escapeHtml(point.time)}</span><span>${escapeHtml(point.text)}</span></button>`).join("");
-      return `<div><button class="section" data-section="${index}" data-seek="${toSeconds(section.time)}"><span class="time">${escapeHtml(section.time)}</span><span class="section-title">${escapeHtml(section.title)}</span></button><div class="points" data-points="${index}">${pointRows}</div></div>`;
+      const pointRows = (section.key_points || []).map((point, pointIndex) => `<button class="point" data-point="${index}:${pointIndex}" data-seek="${toSeconds(point.time)}"><span class="time">${escapeHtml(point.time)}</span><span>${escapeHtml(summaryText(point, "text"))}</span></button>`).join("");
+      return `<div><button class="section" data-section="${index}" data-seek="${toSeconds(section.time)}"><span class="time">${escapeHtml(section.time)}</span><span class="section-title">${escapeHtml(summaryText(section, "title"))}</span></button><div class="points" data-points="${index}">${pointRows}</div></div>`;
     }).join("");
     const tags = (summary.tags || []).slice(0, 4).map((tag) => `<span class="tag">#${escapeHtml(tag)}</span>`).join("");
-    state.app.innerHTML = shell(`<div class="head"><div class="eyebrow"><span>YouTube Summary · synced</span>${headerTools("Reload from local files")}</div><h1>${escapeHtml(summary.title)}</h1></div><div class="body">${watchControls()}<div class="now"><div class="now-label" data-sync-label>Watching <span data-current-time>0:00</span></div><div class="now-title" data-now-title></div><div class="now-summary" data-now-summary></div></div><div class="timeline-scroll"><div class="timeline">${sectionRows || '<p class="status">This summary has no timestamped sections yet.</p>'}</div></div></div><div class="foot"><span>${tags}</span><span>${escapeHtml(summary.duration || "")}</span></div>`);
+    state.app.innerHTML = shell(`<div class="head"><div class="eyebrow"><span>YouTube Summary · synced</span>${headerTools("Reload from local files")}</div><h1>${escapeHtml(summaryText(summary, "title"))}</h1></div><div class="body">${watchControls()}<div class="now"><div class="now-label" data-sync-label>Watching <span data-current-time>0:00</span></div><div class="now-title" data-now-title></div><div class="now-summary" data-now-summary></div></div><div class="timeline-scroll"><div class="timeline">${sectionRows || '<p class="status">This summary has no timestamped sections yet.</p>'}</div></div></div><div class="foot"><span>${tags}</span><span>${escapeHtml(summary.duration || "")}</span></div>`);
     updateSync(true);
   }
 
@@ -247,8 +255,8 @@
     const active = sections[sectionIndex];
     const title = state.app.querySelector("[data-now-title]");
     const summary = state.app.querySelector("[data-now-summary]");
-    if (title) title.textContent = active ? active.title : "Introduction";
-    if (summary) summary.textContent = active ? active.summary : "Press play to follow the summary along the video.";
+    if (title) title.textContent = active ? summaryText(active, "title") : "Introduction";
+    if (summary) summary.textContent = active ? summaryText(active, "summary") : "Press play to follow the summary along the video.";
     showContentTime(seconds);
   }
 

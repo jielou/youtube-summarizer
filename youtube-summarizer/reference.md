@@ -2,11 +2,14 @@
 
 Extended documentation for the youtube-summarizer skill.
 
-## Example Summary
+## Example Bilingual Summary
+
+Existing fields contain English. Every matching `_zh` field contains Simplified Chinese; both languages share the same section and key-point timestamps.
 
 ```json
 {
   "title": "How Fast Will A.I. Agents Rip Through the Economy?",
+  "title_zh": "AI 智能体将以多快的速度重塑经济？",
   "video_url": "https://www.youtube.com/watch?v=lIJelwO8yHQ",
   "duration": "1:38:00",
   "summary_date": "2026-04-11",
@@ -14,36 +17,29 @@ Extended documentation for the youtube-summarizer skill.
   "themes": [
     {
       "name": "The Shift from Tools to Agents",
-      "description": "AI is evolving from passive tools (chatbots) to active agents that can work autonomously"
-    },
-    {
-      "name": "Economic Disruption",
-      "description": "AI agents threaten traditional software companies and entry-level white-collar jobs"
-    },
-    {
-      "name": "Human-AI Collaboration",
-      "description": "The future is not AI replacing humans, but humans managing teams of AI agents"
+      "name_zh": "从工具到智能体的转变",
+      "description": "AI is evolving from passive tools into active agents that can work autonomously.",
+      "description_zh": "AI 正从被动工具演变为能够自主工作的主动智能体。"
     }
   ],
   "sections": [
     {
       "time": "00:00:00",
       "title": "Introduction: The AI Agent Revolution",
-      "summary": "Ezra Klein introduces the shift from AI proof-of-concepts to systems that can actually do useful work. The sci-fi models that can program independently and make jobs obsolete are here now.",
+      "title_zh": "引言：AI 智能体革命",
+      "summary": "Ezra Klein introduces systems that can do useful work autonomously.",
+      "summary_zh": "Ezra Klein 介绍了能够自主完成实际工作的系统。",
       "key_points": [
-        {"time": "00:00:00", "text": "AI has shifted from 'talkers' to 'doers' - the models we were waiting for are here"},
-        {"time": "00:00:31", "text": "S&P 500 Software index fell 20%, threatening traditional software companies"},
-        {"time": "00:01:34", "text": "2023-2024 were talkers; 2026-2027 will be agents that work together"}
-      ]
-    },
-    {
-      "time": "00:02:05",
-      "title": "What Are AI Agents?",
-      "summary": "Jack Clark explains AI agents as language models that can use tools and work autonomously over time, like a colleague rather than a chatbot.",
-      "key_points": [
-        {"time": "00:02:43", "text": "An AI agent can be given instruction and goes away to do stuff for you"},
-        {"time": "00:03:12", "text": "Clark built a species simulation in 10 minutes that would take days manually"},
-        {"time": "00:04:18", "text": "Success requires treating Claude as extremely literal, not like a knowledgeable person"}
+        {
+          "time": "00:00:00",
+          "text": "AI has shifted from 'talkers' to 'doers'.",
+          "text_zh": "AI 已从“只会说”转变为“能够做”。"
+        },
+        {
+          "time": "00:00:31",
+          "text": "The software index decline threatens traditional software companies.",
+          "text_zh": "软件指数下跌威胁着传统软件公司。"
+        }
       ]
     }
   ]
@@ -52,17 +48,22 @@ Extended documentation for the youtube-summarizer skill.
 
 ## Structure Guidelines
 
+**Bilingual fields (required for new summaries):**
+- Write English and Simplified Chinese in the same summarization pass.
+- Keep English in `title`, `name`, `description`, `summary`, and `text`; put Chinese in the matching `_zh` fields.
+- Translate meaning rather than timestamps or structure. Every theme, section, and key point needs both languages.
+
 **Sections (6-10 recommended):**
 - Each section covers a major topic or discussion segment
-- Has a clear title, timestamp, and summary
-- Contains 3-5 key points
+- Has a clear bilingual title, timestamp, and summary
+- Contains 3-5 bilingual key points
 - Sections are collapsible in the HTML output
 
 **Key Points (3-5 per section):**
 - Specific insights, quotes, or takeaways
-- Each has its own timestamp
-- Concise (1 sentence ideally, 2 max)
-- Listed under their parent section
+- Each has its own timestamp shared by both languages
+- Concise (1 sentence per language ideally, 2 max)
+- Listed under their parent section; inline bilingual display places English directly before Chinese within each point
 
 **Themes (optional, 3-5 recommended):**
 - Cross-cutting ideas that span multiple sections
@@ -80,13 +81,15 @@ Extended documentation for the youtube-summarizer skill.
 ### Summary Page (`summary.html`)
 
 Polished product detail page with purple-blue indigo branding (same design system as homepage):
-- **Branded Header**: Light lavender/blue radial gradient, bold title, icon metadata (📋 key points · 📑 sections · ⏱️ duration · 📝 date), indigo pill tags
+- **Language Controls**: English (default), 中文, and English + 中文; bilingual mode shows English directly before Chinese in each text block and key point
+- **Unavailable Languages**: Options requiring missing content are dimmed and disabled; Chinese becomes the fallback when no English summary exists
+- **Branded Header**: Light lavender/blue radial gradient, bold bilingual title, icon metadata (📋 key points · 📑 sections · ⏱️ duration · 📝 date), indigo pill tags
 - **Primary Actions**: "🎥 Watch on YouTube" (filled indigo button) + "↗ Share" (outlined button that copies video URL)
-- **Sidebar Navigation**: Rounded white card with table of contents, active item highlighted with light purple-blue background + brand-colored left accent bar + indigo timestamp pill
+- **Sidebar Navigation**: Rounded white card with a language-aware table of contents, active item highlighted with light purple-blue background + brand-colored left accent bar + indigo timestamp pill
 - **Bidirectional Sync**: Click section header ↔ sidebar updates
 - **Collapsible Section Cards**: White rounded cards with soft shadows and subtle borders; hover gets light purple-blue tint; expanded state gets stronger border + more breathing room
 - **Themes Card**: White rounded card with indigo left accent bars and subtle dividers between theme items
-- **Copy to Clipboard**: One-click markdown export (indigo floating button)
+- **Copy to Clipboard**: One-click markdown export of the currently selected language mode (indigo floating button)
 - **Responsive Design**: Sidebar becomes scrollable panel on mobile, cards stack cleanly
 - **Smooth Scrolling**: Click TOC items to scroll smoothly
 

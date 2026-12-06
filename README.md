@@ -7,15 +7,15 @@ Build Your Personal Video Summary Library
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-> **Version 0.6.1** — Actively being improved
+> **Version 1.0.0** — Actively being improved
 
-A skill for creating structured, interactive summaries of YouTube videos with timestamps, key points, and cross-cutting themes.
+A skill for creating automatic English-Chinese summaries of YouTube videos with aligned timestamps, key points, and cross-cutting themes.
 
 **Index Page** — Your personal video library with search, filters, and quick previews:
 
 ![Index Page](example_output/pages/main.png)
 
-**Summary Page** — Interactive, timestamped breakdown with themes and collapsible sections:
+**Summary Page** — Interactive, timestamped breakdown with themes, collapsible sections, and English / 中文 / bilingual controls:
 
 ![Summary Page](example_output/pages/summary.png)
 
@@ -36,12 +36,14 @@ Compared to alternatives like **Notebook LM** or **Gemini**, this skill offers u
 ### What Makes This Skill Special
 
 🎨 **Polished HTML Interface** — Not just a text dump. Every summary becomes a browsable mini-app:
+- **Automatic English + Chinese** — every new summary includes both languages without a separate translation request
+- **Language controls** — read English (default), 中文, or inline English-then-Chinese
 - **Searchable library** — find any video, topic, or tag instantly
 - **Tag filters** — browse by topic with one click
 - **Quick preview modal** — see themes and metadata before opening a summary
 - **Collapsible sections** — scan the structure, expand what matters
 - **Sidebar TOC** — jump to any section with a timestamp
-- **Copy to markdown** — grab the full summary with one click
+- **Copy to markdown** — copy the currently selected language mode with one click
 - **Responsive** — works on mobile and desktop
 
 ⚡ **No Friction** — No need to:
@@ -79,10 +81,11 @@ Compared to alternatives like **Notebook LM** or **Gemini**, this skill offers u
 
 This skill transforms YouTube videos into rich, structured summaries that are:
 
+- 🌐 **Bilingual** — English and Simplified Chinese are written automatically in the same pass
 - 🎯 **Hierarchical** — Organized into sections with nested key points
 - ⏱️ **Timestamped** — Every key insight linked to its moment in the video
 - 🏷️ **Thematic** — Cross-cutting themes that span multiple sections
-- 📱 **Interactive** — Beautiful HTML output with search, filters, and collapsible sections
+- 📱 **Interactive** — Beautiful HTML output with language controls, search, filters, and collapsible sections
 - 🔗 **Indexed** — Auto-generated landing page listing all your videos
 
 ### Output Structure
@@ -90,10 +93,10 @@ This skill transforms YouTube videos into rich, structured summaries that are:
 ```
 videos/
 ├── index.html                    # 📑 Searchable landing page with all videos
-└── video-slug/
+└── YYYY/MM/video-slug/
     ├── transcript.md             # 📝 Full transcript
-    ├── summary.json              # 📊 Structured summary data
-    └── summary.html              # 🎨 Beautiful interactive summary
+    ├── summary.json              # 📊 Bilingual structured summary data
+    └── summary.html              # 🎨 Interactive summary with language controls
 ```
 
 ## 🚀 How to Use
@@ -105,10 +108,10 @@ Simply tell your AI agent:
 The agent will:
 1. ✅ Set up the project structure (if needed)
 2. ✅ Fetch the video transcript and metadata
-3. ✅ Create a summary template
-4. ✅ Generate a structured summary with sections and key points
+3. ✅ Create a bilingual summary template
+4. ✅ Generate English and Chinese sections, themes, and key points in one pass
 5. ✅ Validate timestamps with `verify_summary.py`
-6. ✅ Create an interactive HTML page
+6. ✅ Create an interactive HTML page that defaults to English
 7. ✅ Update the index with your new video
 8. ✅ Open the summary for you to view
 
@@ -116,27 +119,29 @@ The agent will:
 
 After the agent finishes, you can:
 
-- 📖 **Read the summary** — Open `videos/<video-slug>/summary.html`
+- 📖 **Read the summary** — Open `videos/YYYY/MM/<video-slug>/summary.html`
+- 🌐 **Choose the reading mode** — English, 中文, or English + 中文
 - 🔍 **Browse all videos** — Open `videos/index.html`, search, filter, sort
-- ✏️ **Edit if needed** — Modify `videos/<video-slug>/summary.json` and ask the agent to regenerate
+- ✏️ **Edit if needed** — Modify `videos/YYYY/MM/<video-slug>/summary.json` and ask the agent to regenerate
 - 📤 **Share** — Send the HTML files or host them anywhere
 
 ## 📋 Summary Structure
 
-The generated summaries follow this hierarchy:
+The generated summaries follow this hierarchy. English stays in the original fields; Chinese uses matching `_zh` fields, while both languages share the same timestamps:
 
 ```
 Video
 ├── Themes (3-5 cross-cutting ideas)
-│   ├── Theme 1: Description
-│   ├── Theme 2: Description
+│   ├── Theme 1: English name + 中文名称
+│   │   └── English description + 中文描述
 │   └── ...
 │
 └── Sections (6-10 major segments)
     ├── Section 1
     │   ├── Timestamp
-    │   ├── Summary (2-3 sentences)
-    │   └── Key Points (3-5 with timestamps)
+    │   ├── English title + 中文标题
+    │   ├── English summary + 中文摘要
+    │   └── Key Points (3-5, each English text + 中文要点)
     ├── Section 2
     └── ...
 ```
@@ -163,12 +168,15 @@ Your personal video library — every summarized video in one searchable place:
 
 A polished, focused reading experience for a single video:
 
-- **Branded header** — title, metadata, tags, and action buttons in one clean bar
+- **Language controls** — English (default), 中文, or English + 中文
+- **Inline bilingual mode** — every theme, section, and key point shows English first and Chinese second
+- **Unavailable language protection** — buttons requiring missing content are dimmed and disabled; if no English summary exists, Chinese is the fallback
+- **Branded header** — bilingual title, metadata, tags, and action buttons in one clean bar
 - **Watch + Share buttons** — "🎥 Watch on YouTube" and "↗ Share" always visible
 - **Themes card** — cross-cutting ideas at the top with indigo accent bars
-- **Sidebar TOC** — jump to any section; active item highlighted with timestamp pill
+- **Sidebar TOC** — jump to any section in the selected language; active item highlighted with timestamp pill
 - **Collapsible section cards** — expand what you need, collapse the rest
-- **Floating copy button** — copies the full summary as markdown in one click
+- **Floating copy button** — copies the current language mode as markdown in one click
 - **Responsive layout** — sidebar collapses cleanly on mobile
 
 ## ▶ Watch Along in YouTube
@@ -243,6 +251,8 @@ The agent automatically handles:
 - `youtube-transcript-api` — Fetching transcripts
 - `yt-dlp` — Video metadata
 
+Bilingual summaries are written by the agent during the normal summarization step; no translation API or extra service is required.
+
 ### Supported URL Formats
 
 - `https://www.youtube.com/watch?v=VIDEO_ID`
@@ -255,12 +265,23 @@ The agent automatically handles:
 
 | Script | Purpose |
 |--------|---------|
-| `process_video.py` | End-to-end: fetch transcript → create template → update index |
-| `generate_html.py` | Generate `summary.html` from a completed `summary.json` |
-| `verify_summary.py` | Validate timestamps before generating HTML |
+| `process_video.py` | End-to-end: fetch transcript → create bilingual template → update index |
+| `generate_html.py` | Generate `summary.html` with English/Chinese/bilingual controls from `summary.json` |
+| `verify_summary.py` | Validate shared timestamps before generating HTML |
 | `fetch_transcript.py` | Fetch transcript and metadata only |
 | `init_project.py` | Initialize a new project directory |
 | `serve_summaries.py` | Local summary API and validated watch-progress sync for the Chrome extension/dashboard |
+
+### Bilingual Schema
+
+New summaries keep English in the established fields and add Chinese counterparts:
+
+- Video: `title` + `title_zh`
+- Themes: `name` / `description` + `name_zh` / `description_zh`
+- Sections: `title` / `summary` + `title_zh` / `summary_zh`
+- Key points: `text` + `text_zh`
+
+Sections and key points keep one shared `time` value, so both languages stay aligned. Legacy summaries remain readable; options that require missing language content are disabled in newly generated HTML.
 
 ### Requirements
 
@@ -270,10 +291,11 @@ The agent automatically handles:
 ## 💡 Tips for Best Results
 
 1. **Validate timestamps** — Run `verify_summary.py` before generating HTML; it catches gaps, missing coverage, and out-of-order timestamps
-2. **Long videos work great** — The hierarchical structure helps navigate hours of content; aim for 8-12 sections
-3. **Add tags** — 3-5 tags per video make the index filter much more useful over time
-4. **Edit if needed** — The agent creates a draft; refine `summary.json` and ask the agent to regenerate HTML
-5. **Educational/interview content** — Works best with clear topic shifts and substantive content
+2. **Review both languages** — The agent writes English and Chinese together; spot-check names, numbers, and nuanced claims in both versions
+3. **Long videos work great** — The hierarchical structure helps navigate hours of content; aim for 8-12 sections
+4. **Add tags** — 3-5 tags per video make the index filter much more useful over time
+5. **Edit if needed** — The agent creates a draft; refine `summary.json` and ask the agent to regenerate HTML
+6. **Educational/interview content** — Works best with clear topic shifts and substantive content
 
 ## 📝 Example Interaction
 
@@ -284,21 +306,21 @@ The agent automatically handles:
 > I'll summarize that YouTube video for you. Let me start by fetching the transcript and setting up the summary structure...
 > 
 > ✅ Transcript fetched
-> ✅ Summary template created  
-> ✅ Summary completed with 12 sections and 4 themes
+> ✅ Bilingual summary template created
+> ✅ English and Chinese summary completed with 12 sections and 4 themes
 > ✅ Timestamps validated
-> ✅ HTML generated
+> ✅ HTML generated with English / 中文 / English + 中文 controls
 > ✅ Index updated
 >
-> **Summary complete!** The video is about Demis Hassabis and AlphaFold solving the protein folding problem. Open `videos/the-hardest-problem-ai-ever-solved-with-google/summary.html` to view.
+> **Summary complete!** The video is about Demis Hassabis and AlphaFold solving the protein folding problem. Open `videos/YYYY/MM/the-hardest-problem-ai-ever-solved-with-google/summary.html` to view.
 
 ## ⚠️ Limitations
 
 - **YouTube only** — Currently supports YouTube URLs only
 - **Transcript dependent** — Videos without transcripts (auto-generated or manual) cannot be summarized
-- **English optimized** — Best results with English content; other languages may have varying quality
+- **English/Chinese output** — Both output languages are generated for new summaries; videos in other source languages may have varying translation quality
 - **No speaker diarization** — Cannot distinguish between multiple speakers in transcripts
-- **Manual review needed** — AI-generated summaries may miss nuances; always review before publishing
+- **Manual review needed** — AI-generated summaries and translations may miss nuances; always review before publishing
 - **Single video at a time** — No batch processing support yet
 
 ## ✅ Testing Status
@@ -310,7 +332,7 @@ This skill has been tested with:
 | **Claude Code** | ✅ Working | Primary development platform |
 | **Kimi Code** | ✅ Working | Fully compatible |
 
-Both platforms handle the skill workflow correctly: fetching transcripts, generating summaries, and creating HTML output.
+Both platforms handle the skill workflow correctly: fetching transcripts, generating bilingual summaries, and creating HTML output. Automated tests cover bilingual rendering, language controls, disabled states, timestamped data, watch progress, and Bridge APIs.
 
 ## 🚀 Future Improvements
 
@@ -322,7 +344,7 @@ Planned enhancements for upcoming versions:
 - [ ] **Speaker detection** — Identify and label different speakers
 - [ ] **Custom templates** — User-defined HTML/CSS themes
 - [ ] **Offline mode** — Work with pre-downloaded transcripts
-- [ ] **Multi-language** — Better support for non-English videos
+- [ ] **Additional languages** — Support output languages beyond English and Chinese
 - [ ] **Integration APIs** — Notion, Obsidian, and other note-taking tools
 
 Have ideas? Open an issue or PR!

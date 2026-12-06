@@ -1,11 +1,11 @@
 ---
 name: youtube-summarizer
-description: Summarize YouTube videos with key points and timestamps. Fetches transcripts, organizes summaries hierarchically (Sections → Key Points), and generates a browsable HTML index with search, filters, and thumbnails.
+description: Summarize YouTube videos in English and Chinese with aligned key points and timestamps. Fetches transcripts, organizes bilingual summaries hierarchically (Sections → Key Points), and generates a browsable HTML library with language controls, search, filters, and thumbnails.
 ---
 
 # YouTube Video Summarizer
 
-Hierarchical video summaries with collapsible sections, cross-cutting themes, and a polished SaaS-style HTML interface (indigo accent, lavender header gradient, card previews, search & filters).
+Automatic English-Chinese video summaries with collapsible sections, cross-cutting themes, and a polished SaaS-style HTML interface. Summary pages default to English and support Chinese-only or inline English-then-Chinese reading.
 
 ## Quick Start
 
@@ -22,7 +22,7 @@ python3 -c "import yt_dlp" 2>/dev/null || pip install yt-dlp
 python3 youtube-summarizer/scripts/process_video.py "https://www.youtube.com/watch?v=VIDEO_ID"
 ```
 
-This creates `./videos/YYYY/MM/<slug>/` (year/month from the current date) with `transcript.md`, `summary.json` template, and updates `videos/index.html`.
+This creates `./videos/YYYY/MM/<slug>/` (year/month from the current date) with `transcript.md`, a bilingual `summary.json` template, and updates `videos/index.html`.
 
 ### Step 2: Read the Transcript
 
@@ -31,27 +31,39 @@ This creates `./videos/YYYY/MM/<slug>/` (year/month from the current date) with 
 ./videos/YYYY/MM/<slug>/transcript.md
 ```
 
-### Step 3: Fill in summary.json
+### Step 3: Write the bilingual summary.json
 
-Edit `./videos/YYYY/MM/<slug>/summary.json`:
+Complete `./videos/YYYY/MM/<slug>/summary.json` in English and Simplified Chinese in the same pass. Do not wait for a separate translation request. Keep the existing fields in English and put Chinese in the matching `_zh` fields:
 
 ```json
 {
   "title": "Video Title",
+  "title_zh": "视频标题",
   "video_url": "https://youtube.com/watch?v=...",
   "duration": "1:38:00",
   "summary_date": "2026-04-11",
   "tags": ["AI", "Technology", "Economy"],
   "themes": [
-    {"name": "Theme Name", "description": "Cross-cutting theme description"}
+    {
+      "name": "Theme Name",
+      "name_zh": "主题名称",
+      "description": "Cross-cutting theme description",
+      "description_zh": "跨章节主题描述"
+    }
   ],
   "sections": [
     {
       "time": "00:00:00",
       "title": "Section Title",
-      "summary": "Brief summary (2-3 sentences)",
+      "title_zh": "章节标题",
+      "summary": "Brief English summary (2-3 sentences)",
+      "summary_zh": "简要中文摘要（2-3 句）",
       "key_points": [
-        {"time": "00:01:30", "text": "Key point description"}
+        {
+          "time": "00:01:30",
+          "text": "English key point description",
+          "text_zh": "中文要点描述"
+        }
       ]
     }
   ]
@@ -59,10 +71,12 @@ Edit `./videos/YYYY/MM/<slug>/summary.json`:
 ```
 
 **Guidelines:**
-- **Tags:** 3-5 topic tags
+- **Bilingual content:** Fill every English field and its `_zh` counterpart. Both languages must cover the same themes, sections, and key points.
+- **Shared structure:** Never create separate English and Chinese section arrays. The shared timestamps keep both languages aligned.
+- **Tags:** 3-5 topic tags; tags remain language-neutral
 - **Themes:** 3-5 cross-cutting themes
-- **Sections:** 6-10 major sections, each with a timestamp, title, summary, and 3-5 key points
-- **Key Points:** Concise insights with timestamps (1 sentence ideally)
+- **Sections:** 6-10 major sections, each with a timestamp, bilingual title and summary, and 3-5 bilingual key points
+- **Key Points:** Concise insights with timestamps (1 sentence per language ideally)
 
 **For videos > 1 hour — timestamp accuracy is critical:**
 
@@ -151,12 +165,14 @@ A polished SaaS-style grid gallery with indigo accents:
 ### Summary Page (`videos/YYYY/MM/<slug>/summary.html`)
 
 Polished product detail page with the same purple-blue branding as the homepage:
-- **Branded header** with light lavender/blue radial gradient, strong title hierarchy, icon metadata row, indigo pill tags
+- **Language controls** — English (default), 中文, or English + 中文; bilingual mode places English directly before Chinese within each text block and key point
+- **Unavailable languages** — options requiring missing content are dimmed and disabled; Chinese is the fallback when English is absent
+- **Branded header** with light lavender/blue radial gradient, bilingual title hierarchy, icon metadata row, indigo pill tags
 - **Primary actions** — "🎥 Watch on YouTube" (filled indigo) and "↗ Share" (outlined) buttons
-- **Sidebar TOC** inside a rounded white card — active item gets light purple-blue background + brand-colored left accent bar + indigo timestamp pill
+- **Sidebar TOC** inside a rounded white card — section titles follow the selected language; active item gets light purple-blue background + brand-colored left accent bar + indigo timestamp pill
 - **Collapsible section cards** — white rounded cards with soft shadows, hover tint, expanded state with stronger border and more breathing room
 - **Themes card** at the top — white rounded card with indigo left accent bars and subtle dividers between items
-- **Copy button** (floating, indigo) — copies the full summary as markdown
+- **Copy button** (floating, indigo) — copies the current language mode as markdown
 - **Responsive** — sidebar becomes scrollable on mobile, cards stack cleanly
 
 ## Directory Structure
@@ -169,8 +185,8 @@ Polished product detail page with the same purple-blue branding as the homepage:
 │   └── MM/                       # Year/month from summary_date (e.g. 2026/08)
 │       └── <video-slug>/
 │           ├── transcript.md
-│           ├── summary.json
-│           └── summary.html      # Auto-generated full summary
+│           ├── summary.json      # Bilingual source data (English + _zh fields)
+│           └── summary.html      # Auto-generated full summary with language controls
 └── ...
 ```
 

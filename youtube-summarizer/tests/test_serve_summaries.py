@@ -45,6 +45,51 @@ class SummaryBridgeTests(unittest.TestCase):
         summary = serve_summaries.normalized_summary(data, self.videos / "summary.json")
         self.assertEqual(summary["video_id"], "dQw4w9WgXcQ")
 
+    def test_api_preserves_chinese_and_falls_back_when_english_is_blank(self):
+        path = next(self.videos.rglob("summary.json"))
+        data = {
+            "video_id": "dQw4w9WgXcQ", "title": "", "title_zh": "中文标题",
+            "themes": [{"name": " ", "name_zh": "主题", "description_zh": "描述"}],
+            "sections": [{
+                "time": "00:00:00", "title": "", "title_zh": "章节",
+                "summary": " ", "summary_zh": "摘要",
+                "key_points": [{"time": "00:00:12", "text": "", "text_zh": "要点"}],
+            }],
+        }
+        path.write_text(json.dumps(data), encoding="utf-8")
+        server = ThreadingHTTPServer(
+            ("127.0.0.1", 0),
+            serve_summaries.make_handler(serve_summaries.SummaryIndex(self.videos), self.progress_store),
+        )
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=2)
+        try:
+            connection.request("GET", "/api/v1/summaries/dQw4w9WgXcQ")
+            response = connection.getresponse()
+            self.assertEqual(response.status, 200)
+            summary = json.loads(response.read())["summary"]
+            self.assertEqual(summary["title"], "中文标题")
+            self.assertEqual(summary["title_zh"], "中文标题")
+            self.assertEqual(summary["themes"][0]["name"], "主题")
+            self.assertEqual(summary["themes"][0]["description_zh"], "描述")
+            section = summary["sections"][0]
+            self.assertEqual(section["title"], "章节")
+            self.assertEqual(section["summary"], "摘要")
+            self.assertEqual(section["summary_zh"], "摘要")
+            self.assertEqual(section["key_points"][0]["text"], "要点")
+            self.assertEqual(section["key_points"][0]["text_zh"], "要点")
+        finally:
+            connection.close()
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
+
+        data["title"] = "English title"
+        summary = serve_summaries.normalized_summary(data, path)
+        self.assertEqual(summary["title"], "English title")
+        self.assertEqual(summary["title_zh"], "中文标题")
+
     def test_rejects_invalid_ids_and_missing_summaries(self):
         index = serve_summaries.SummaryIndex(self.videos)
         self.assertIsNone(index.find("not-a-video-id"))

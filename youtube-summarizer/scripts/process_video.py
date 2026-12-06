@@ -57,9 +57,10 @@ def slugify_title(title: str, max_length: int = 50) -> str:
 
 
 def create_summary_template(transcript_data: dict, metadata: dict, video_url: str) -> dict:
-    """Create a summary JSON template for manual completion."""
+    """Create a bilingual English-Chinese summary JSON template."""
     return {
         "title": metadata.get('title', 'Video Summary') if metadata else 'Video Summary',
+        "title_zh": "[中文视频标题]",
         "video_url": video_url,
         "video_id": transcript_data['video_id'],
         "duration": "",
@@ -68,29 +69,35 @@ def create_summary_template(transcript_data: dict, metadata: dict, video_url: st
         "themes": [
             {
                 "name": "Theme 1",
-                "description": "[Cross-cutting theme description]"
+                "name_zh": "[中文主题名称]",
+                "description": "[English cross-cutting theme description]",
+                "description_zh": "[中文主题描述]"
             }
         ],
         "sections": [
             {
                 "time": "00:00:00",
                 "title": "Introduction",
-                "summary": "[Brief summary of this section]",
+                "title_zh": "[中文章节标题]",
+                "summary": "[Brief English summary of this section]",
+                "summary_zh": "[中文章节摘要]",
                 "key_points": [
-                    {"time": "00:00:00", "text": "[Key point 1]"},
-                    {"time": "[TIMESTAMP]", "text": "[Key point 2]"}
+                    {"time": "00:00:00", "text": "[English key point 1]", "text_zh": "[中文要点 1]"},
+                    {"time": "[TIMESTAMP]", "text": "[English key point 2]", "text_zh": "[中文要点 2]"}
                 ]
             }
         ],
         "notes": [
             "Read through the transcript and identify key moments",
+            "Write both English and Chinese in the same summarization pass",
+            "Keep existing fields in English and use _zh fields for Chinese",
             "Focus on insights from the main subject (interviewee), not interviewer questions",
             "For interviews: identify questions that elicit substantive responses",
-            "Replace [TIMESTAMP] with actual timestamps (HH:MM:SS format)",
+            "Replace [TIMESTAMP] with actual timestamps (HH:MM:SS format); both languages share timestamps",
             "Add 6-10 sections with 3-5 key points each",
             "Add 3-5 cross-cutting themes",
             "Add up to 5 tags (e.g., ['AI', 'Technology', 'Economy'])",
-            "Keep descriptions concise (1-2 sentences)"
+            "Keep descriptions concise (1-2 sentences per language)"
         ]
     }
 

@@ -212,6 +212,14 @@ def video_id_from_url(value: str) -> Optional[str]:
     return candidate if VIDEO_ID_RE.fullmatch(candidate) else None
 
 
+def summary_text(data: dict[str, Any], field: str, default: str = "") -> str:
+    for key in (field, f"{field}_zh"):
+        value = data.get(key)
+        if isinstance(value, str) and value.strip():
+            return value.strip()
+    return default
+
+
 def normalized_summary(data: dict[str, Any], summary_path: Path) -> Optional[dict[str, Any]]:
     """Expose only the schema fields the extension needs, never arbitrary files."""
     video_id = data.get("video_id") or video_id_from_url(data.get("video_url", ""))
@@ -227,24 +235,33 @@ def normalized_summary(data: dict[str, Any], summary_path: Path) -> Optional[dic
             if isinstance(point, dict) and isinstance(point.get("time"), str):
                 key_points.append({
                     "time": point["time"],
-                    "text": str(point.get("text", "")),
+                    "text": summary_text(point, "text"),
+                    "text_zh": str(point.get("text_zh") or ""),
                 })
         sections.append({
             "time": section["time"],
-            "title": str(section.get("title", "Untitled section")),
-            "summary": str(section.get("summary", "")),
+            "title": summary_text(section, "title", "Untitled section"),
+            "title_zh": str(section.get("title_zh") or ""),
+            "summary": summary_text(section, "summary"),
+            "summary_zh": str(section.get("summary_zh") or ""),
             "key_points": key_points,
         })
 
     return {
         "video_id": video_id,
-        "title": str(data.get("title", summary_path.parent.name)),
+        "title": summary_text(data, "title", summary_path.parent.name),
+        "title_zh": str(data.get("title_zh") or ""),
         "video_url": str(data.get("video_url", "")),
         "duration": str(data.get("duration", "")),
         "summary_date": str(data.get("summary_date", "")),
         "tags": [str(tag) for tag in data.get("tags", []) if isinstance(tag, str)],
         "themes": [
-            {"name": str(theme.get("name", "")), "description": str(theme.get("description", ""))}
+            {
+                "name": summary_text(theme, "name"),
+                "name_zh": str(theme.get("name_zh") or ""),
+                "description": summary_text(theme, "description"),
+                "description_zh": str(theme.get("description_zh") or ""),
+            }
             for theme in data.get("themes", [])
             if isinstance(theme, dict)
         ],

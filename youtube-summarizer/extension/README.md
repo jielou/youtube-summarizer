@@ -55,11 +55,14 @@ accepts `localhost` or `127.0.0.1` addresses.
 
 ## Daily workflow
 
-Continue using the normal workflow unchanged:
+Continue using the normal workflow. New summaries contain English in the
+established fields and Chinese in matching `_zh` fields. The Bridge preserves
+both and falls back to Chinese when an English field is blank, including for
+Chinese-only summaries:
 
 ```bash
 python3 youtube-summarizer/scripts/process_video.py "YOUTUBE_URL"
-# Complete and validate summary.json, then:
+# Complete and validate the bilingual summary.json, then:
 python3 youtube-summarizer/scripts/generate_html.py \
   --input videos/YYYY/MM/<slug>/summary.json \
   --output videos/YYYY/MM/<slug>/summary.html

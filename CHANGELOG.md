@@ -4,6 +4,41 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.0.0] - 2026-10-24
+
+### Added
+
+- Automatic English and Simplified Chinese summary content for new videos,
+  written in the same agent pass without a separate translation request.
+- Additive bilingual `summary.json` fields: `title_zh`, `name_zh`,
+  `description_zh`, `summary_zh`, and `text_zh`, while one shared timestamp
+  structure keeps both languages aligned.
+- Summary-page language controls for **English** (default), **中文**, and
+  **English + 中文**. Inline bilingual mode places English directly before
+  Chinese inside each text block and key point.
+- Native disabled states for unavailable languages: without English, both
+  English and bilingual controls are dimmed and cannot be pressed; the same
+  rule applies when Chinese is absent.
+- Tests covering bilingual rendering, English-then-Chinese key-point order,
+  language fallback, disabled controls, legacy English summaries, and the new
+  bilingual summary template.
+
+### Changed
+
+- The Copy Summary action now exports the currently selected language mode.
+- `process_video.py` creates a bilingual template with explicit agent guidance.
+- `SKILL.md` and `reference.md` document the required English/Chinese fields,
+  shared timestamps, and bilingual HTML behavior.
+
+### Compatibility
+
+- Existing generated `videos/` files are unchanged. Legacy summaries continue
+  to use the original fields as English and can add optional `_zh` fields when
+  regenerated.
+- The local Bridge and Chrome extension continue to read the established
+  English fields; watch status, timestamps, search, filters, and offline HTML
+  behavior are preserved.
+
 ## [0.6.1] - 2026-08-23
 
 ### Fixed

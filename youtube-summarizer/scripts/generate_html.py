@@ -18,7 +18,7 @@ from process_video import generate_index_html
 
 
 HTML_TEMPLATE = """<!DOCTYPE html>
-<html lang="en">
+<html lang="{html_lang}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -156,6 +156,68 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             background: var(--primary-light);
             border-color: #C7D2FE;
             color: var(--primary-hover);
+        }}
+
+        .language-controls {{
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.72);
+        }}
+
+        .language-control {{
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 7px 10px;
+            color: #667085;
+            background: transparent;
+            font: 700 0.76rem inherit;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: all 0.15s ease;
+        }}
+
+        .language-control:hover:not(:disabled):not(.active) {{
+            background: var(--primary-light);
+            color: var(--primary-hover);
+        }}
+
+        .language-control.active {{
+            color: #3f35b8;
+            border-color: #c8c2ff;
+            background: #eeecff;
+        }}
+
+        .language-control:disabled {{
+            opacity: 0.38;
+            cursor: not-allowed;
+            color: #98A2B3;
+            background: #F2F4F7;
+        }}
+
+        .summary-lang {{ display: none; }}
+        body[data-summary-language="en"] .summary-lang-en,
+        body[data-summary-language="zh"] .summary-lang-zh,
+        body[data-summary-language="both"] .summary-lang {{
+            display: block;
+        }}
+
+        body[data-summary-language="both"] .summary-lang-zh {{
+            margin-top: 6px;
+        }}
+
+        body[data-summary-language="both"] .key-point-text .summary-lang-zh {{
+            margin-top: 4px;
+            color: var(--text-secondary);
+        }}
+
+        body[data-summary-language="both"] .toc-text .summary-lang-zh {{
+            margin-top: 2px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
         }}
 
         .watch-status {{
@@ -635,12 +697,12 @@ HTML_TEMPLATE = """<!DOCTYPE html>
         }}
     </style>
 </head>
-<body data-video-id="{video_id}">
+<body data-video-id="{video_id}" data-summary-language="{default_language}">
     <div class="header">
         <div class="header-content">
             <div class="header-brand">
                 <img src="../../../logo.png" alt="" class="header-logo">
-                <h1>{title}</h1>
+                <h1>{title_html}</h1>
             </div>
             <div class="header-meta">
                 <span>📋 {total_key_points} key points</span>
@@ -650,6 +712,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             </div>
             {tags_html}
             <div class="header-actions">
+                {language_controls_html}
                 {watch_status_html}
                 {video_link_html}
                 {share_html}
@@ -707,8 +770,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             }});
         }});
         
-        // Open first section by default
-        document.querySelector('.section-header')?.click();
+        // The generated HTML already opens the first section.
         
         // Smooth scroll to section and update active TOC
         document.querySelectorAll('.toc-link').forEach(link => {{
@@ -765,19 +827,44 @@ HTML_TEMPLATE = """<!DOCTYPE html>
             observer.observe(section);
         }});
         
-        // Copy full summary to clipboard
+        // Switch between English, Chinese, and inline bilingual modes
+        function setSummaryLanguage(mode) {{
+            const button = document.querySelector(`[data-language-option="${{mode}}"]`);
+            if (!button || button.disabled) return;
+            document.body.dataset.summaryLanguage = mode;
+            document.documentElement.lang = mode === 'zh' ? 'zh-CN' : 'en';
+            document.querySelectorAll('[data-language-option]').forEach(option => {{
+                const active = option.dataset.languageOption === mode;
+                option.classList.toggle('active', active);
+                option.setAttribute('aria-pressed', String(active));
+            }});
+        }}
+
+        function visibleSummaryText(container, separator = ' / ') {{
+            if (!container) return '';
+            const variants = Array.from(container.querySelectorAll('[data-summary-lang]'));
+            if (variants.length === 0) return container.textContent.trim();
+            const mode = document.body.dataset.summaryLanguage || 'en';
+            return variants
+                .filter(variant => mode === 'both' || variant.dataset.summaryLang === mode)
+                .map(variant => variant.textContent.trim())
+                .filter(Boolean)
+                .join(separator);
+        }}
+
+        // Copy the currently displayed language mode to clipboard
         function copySummary() {{
-            const title = document.querySelector('h1').textContent;
+            const title = visibleSummaryText(document.querySelector('h1'));
             let text = `# ${{title}}\\n\\n`;
-            
+
             document.querySelectorAll('.section').forEach(section => {{
                 const header = section.querySelector('.section-title');
                 const time = section.querySelector('.section-time');
-                const summary = section.querySelector('.section-summary');
-                
+                const summary = visibleSummaryText(section.querySelector('.section-summary'), '\\n\\n');
+
                 if (header && time) {{
-                    text += `## [${{time.textContent}}] ${{header.textContent}}\\n\\n`;
-                    if (summary) text += `${{summary.textContent}}\\n\\n`;
+                    text += `## [${{time.textContent}}] ${{visibleSummaryText(header)}}\\n\\n`;
+                    if (summary) text += `${{summary}}\\n\\n`;
                     
                     const points = section.querySelectorAll('.key-point');
                     if (points.length > 0) {{
@@ -785,7 +872,7 @@ HTML_TEMPLATE = """<!DOCTYPE html>
                         points.forEach(point => {{
                             const pt = point.querySelector('.key-point-time');
                             const txt = point.querySelector('.key-point-text');
-                            text += `- [${{pt.textContent}}] ${{txt.textContent}}\\n`;
+                            text += `- [${{pt.textContent}}] ${{visibleSummaryText(txt)}}\\n`;
                         }});
                         text += `\\n`;
                     }}
@@ -897,9 +984,50 @@ HTML_TEMPLATE = """<!DOCTYPE html>
 </html>"""
 
 
+def bilingual_text(english: str = "", chinese: str = "") -> str:
+    """Render aligned language variants in English-then-Chinese order."""
+    english_html = ""
+    chinese_html = ""
+    if english:
+        english_html = f'<span class="summary-lang summary-lang-en" data-summary-lang="en" lang="en">{english}</span>'
+    if chinese:
+        chinese_html = f'<span class="summary-lang summary-lang-zh" data-summary-lang="zh" lang="zh-CN">{chinese}</span>'
+    return english_html + chinese_html
+
+
+def summary_language_availability(themes: list, sections: list) -> tuple[bool, bool]:
+    """Detect languages from summary content, excluding the original video title."""
+    english_values = []
+    chinese_values = []
+    for theme in themes:
+        english_values.extend([theme.get("name"), theme.get("description")])
+        chinese_values.extend([theme.get("name_zh"), theme.get("description_zh")])
+    for section in sections:
+        english_values.extend([
+            section.get("title"),
+            section.get("summary", section.get("description")),
+        ])
+        chinese_values.extend([
+            section.get("title_zh"),
+            section.get("summary_zh", section.get("description_zh")),
+        ])
+        for point in section.get("key_points", []):
+            english_values.append(point.get("text"))
+            chinese_values.append(point.get("text_zh"))
+
+    has_english = any(isinstance(value, str) and value.strip() for value in english_values)
+    has_chinese = any(isinstance(value, str) and value.strip() for value in chinese_values)
+    return has_english, has_chinese
+
+
 def generate_html(data: dict) -> str:
-    """Generate HTML from summary data with hierarchical structure."""
-    title = data.get("title", "Video Summary")
+    """Generate HTML from bilingual summary data with hierarchical structure."""
+    title = data.get("title", "") or ""
+    title_zh = data.get("title_zh", "") or ""
+    if not title and not title_zh:
+        title = "Video Summary"
+    page_title = title or title_zh
+    title_html = bilingual_text(title, title_zh)
     sections = data.get("sections", [])
     themes = data.get("themes", [])
     duration = data.get("duration", "")
@@ -907,80 +1035,112 @@ def generate_html(data: dict) -> str:
     video_id = data.get("video_id", "")
     summary_date = data.get("summary_date", "")
     tags = data.get("tags", [])
-    
+
+    has_english, has_chinese = summary_language_availability(themes, sections)
+    default_language = "en" if has_english else "zh" if has_chinese else "en"
+    language_options = [
+        ("en", "English", has_english),
+        ("zh", "中文", has_chinese),
+        ("both", "English + 中文", has_english and has_chinese),
+    ]
+    language_buttons = []
+    for mode, label, available in language_options:
+        active = mode == default_language
+        active_class = " active" if active else ""
+        disabled = "" if available else ' disabled aria-disabled="true"'
+        language_buttons.append(
+            f'<button type="button" class="language-control{active_class}" '
+            f'data-language-option="{mode}" aria-pressed="{str(active).lower()}" '
+            f'onclick="setSummaryLanguage(\'{mode}\')"{disabled}>{label}</button>'
+        )
+    language_controls_html = (
+        '<div class="language-controls" role="group" aria-label="Summary language">'
+        + "".join(language_buttons)
+        + "</div>"
+    )
+
     # Calculate totals
     total_key_points = sum(len(s.get("key_points", [])) for s in sections)
     total_sections = len(sections)
-    
+
     # Generate themes HTML
     if themes:
         themes_html = '''            <div class="themes-section">
                 <div class="themes-title">🎯 Cross-Cutting Themes</div>
 '''
         for theme in themes:
+            theme_name = bilingual_text(theme.get("name", ""), theme.get("name_zh", ""))
+            theme_description = bilingual_text(theme.get("description", ""), theme.get("description_zh", ""))
             themes_html += f'''                <div class="theme-item">
-                    <div class="theme-name">{theme.get("name", "")}</div>
-                    <div class="theme-desc">{theme.get("description", "")}</div>
+                    <div class="theme-name">{theme_name}</div>
+                    <div class="theme-desc">{theme_description}</div>
                 </div>
 '''
         themes_html += '            </div>\n'
     else:
         themes_html = ""
-    
+
     # Generate TOC items (first one will be active by default)
     toc_items = []
     for i, section in enumerate(sections):
         section_id = f"section-{i}"
         time = section.get("time", "")
-        section_title = section.get("title", f"Section {i+1}")
+        section_title = section.get("title", "") or ""
+        section_title_zh = section.get("title_zh", "") or ""
+        if not section_title and not section_title_zh:
+            section_title = f"Section {i+1}"
         active_class = "active" if i == 0 else ""
         toc_items.append(f'''                <li class="toc-item">
                     <a href="#{section_id}" class="toc-link {active_class}">
                         <span class="toc-time">{time}</span>
-                        <span class="toc-text">{section_title}</span>
+                        <span class="toc-text">{bilingual_text(section_title, section_title_zh)}</span>
                     </a>
                 </li>''')
-    
+
     # Generate sections HTML
     sections_html = []
     for i, section in enumerate(sections):
         section_id = f"section-{i}"
         time = section.get("time", "")
-        section_title = section.get("title", f"Section {i+1}")
+        section_title = section.get("title", "") or ""
+        section_title_zh = section.get("title_zh", "") or ""
+        if not section_title and not section_title_zh:
+            section_title = f"Section {i+1}"
         summary = section.get("summary", section.get("description", ""))
+        summary_zh = section.get("summary_zh", section.get("description_zh", ""))
         key_points = section.get("key_points", [])
         active_class = "active" if i == 0 else ""
         content_active = "active" if i == 0 else ""
-        
+
         section_html = f'''            <div class="section" id="{section_id}">
                 <div class="section-header {active_class}">
                     <span class="section-toggle">▶</span>
                     <div class="section-title-group">
                         <span class="section-time">{time}</span>
-                        <div class="section-title">{section_title}</div>
+                        <div class="section-title">{bilingual_text(section_title, section_title_zh)}</div>
                     </div>
                 </div>
                 <div class="section-content {content_active}">
-                    <div class="section-summary">{summary}</div>
-                    
+                    <div class="section-summary">{bilingual_text(summary, summary_zh)}</div>
+
                     <div class="key-points-title">Key Points</div>
                     <ul class="key-points">
 '''
-        
+
         for kp in key_points:
             kp_time = kp.get("time", "")
-            kp_text = kp.get("text", "")
+            kp_text = bilingual_text(kp.get("text", ""), kp.get("text_zh", ""))
             section_html += f'''                        <li class="key-point">
                             <span class="key-point-time">{kp_time}</span>
                             <span class="key-point-text">{kp_text}</span>
                         </li>
 '''
-        
+
         section_html += '''                    </ul>
                 </div>
             </div>'''
         sections_html.append(section_html)
-    
+
     # Generate video link HTML if available
     if video_url:
         video_link_html = f'''<a class="btn-primary" href="{video_url}" target="_blank" rel="noopener">🎥 Watch on YouTube</a>'''
@@ -998,21 +1158,25 @@ def generate_html(data: dict) -> str:
                 </div>'''
     else:
         watch_status_html = ""
-    
+
     # Generate summary date HTML if available
     if summary_date:
         summary_date_html = f'<span>📝 {summary_date}</span>'
     else:
         summary_date_html = ""
-    
+
     # Generate tags HTML if available
     if tags:
         tags_html = '<div class="tags">' + ''.join([f'<span class="tag">{tag}</span>' for tag in tags[:5]]) + '</div>'
     else:
         tags_html = ""
-    
+
     return HTML_TEMPLATE.format(
-        title=title,
+        title=page_title,
+        title_html=title_html,
+        html_lang="zh-CN" if default_language == "zh" else "en",
+        default_language=default_language,
+        language_controls_html=language_controls_html,
         video_id=video_id,
         total_key_points=total_key_points,
         total_sections=total_sections,
